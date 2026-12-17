@@ -657,13 +657,11 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
           const minutes=Number(data.minutes)
           if(phase!=='results'||status!=='ended') fail('This recovery action is only available after the event has ended.')
           if(!Number.isInteger(minutes)||minutes<1||minutes>1440) fail('Set a duration between 1 and 1440 minutes.')
-          if(matches.some(match=>match.status==='complete')) fail('Completed matches cannot be cleared by this action.')
           const pending=matches.filter(match=>match.status==='scheduled'||match.status==='awaiting-registration').length
-          if(!pending) fail('There are no scheduled matches to end.')
-          matches.splice(0,matches.length)
+          for(const match of matches) if(match.status==='scheduled'||match.status==='awaiting-registration') match.status='cancelled'
           for(const group of groups) group.registration=null
           competition={status:'running',phase:'exploration',endsAt:at+minutes*60000,remaining:null}
-          audit.unshift({at,group:'Admin',message:`Ended ${pending} scheduled match(es) and reopened exploration.`})
+          audit.unshift({at,group:'Admin',message:`Closed ${pending} pending match(es) and reopened exploration.`})
         } else if(data.command==='start'){
           const minutes=Number(data.minutes)
           if(!Number.isInteger(minutes)||minutes<1||minutes>1440) fail('Set a duration between 1 and 1440 minutes.')
@@ -693,7 +691,7 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
         break
       }
       case 'schedule-tournament': {
-        if (matches.length) fail('The official schedule already exists.')
+        if (matches.some(match=>match.status==='scheduled'||match.status==='awaiting-registration')) fail('The official schedule already exists.')
         const ids=groups.filter(group=>group.eventRegistered).map(group=>group.id)
         const capacity=Number(data.capacity)
         if (ids.length<2 || !Number.isInteger(capacity) || capacity<1 || capacity>64) fail('Register at least two groups and set a valid battle capacity.')
@@ -707,8 +705,8 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
         const entrants=[data.first,data.second].map(id=>groups.find(g=>g.id===id))
         if (entrants.some(g=>g?.registration?.team.length!==ARENA_TEAM_SIZE)||entrants[0]===entrants[1]) fail('Select two groups with legal three-Pokémon registrations.')
         if (matches.some(match=>match.status==='scheduled'&&match.groups.some(id=>entrants.some(g=>g.id===id)))) fail('One of these groups already has a scheduled battle.')
-        const match=matches.find(match=>match.groups.every(id=>entrants.some(group=>group.id===id)))
-        if (!match || match.status!=='awaiting-registration') fail('Choose a pending round-robin battle.')
+        const match=matches.find(match=>match.status==='awaiting-registration'&&match.groups.every(id=>entrants.some(group=>group.id===id)))
+        if (!match) fail('Choose a pending round-robin battle.')
         if(entrants.some(group=>group.registration.matchId&&group.registration.matchId!==match.id)) fail('Both groups must register for this matchup.')
         match.status='scheduled'
         match.rosters=structuredClone(Object.fromEntries(entrants.map(group=>[group.id,group.registration])))
