@@ -656,7 +656,7 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
         if(data.command==='start'){
           const minutes=Number(data.minutes)
           if(!Number.isInteger(minutes)||minutes<1||minutes>1440) fail('Set a duration between 1 and 1440 minutes.')
-          if (!['registration','exploration'].includes(phase)) fail('Exploration cannot reopen after preparation.')
+          if (!['registration','exploration','preparation'].includes(phase) || status==='ended') fail('Exploration cannot start from this phase.')
           competition={status:'running',phase:'exploration',endsAt:at+minutes*60000,remaining:null}
         } else if (data.command==='preparation' && phase==='exploration') {
           const minutes=Number(data.minutes)

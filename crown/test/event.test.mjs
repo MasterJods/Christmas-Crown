@@ -93,6 +93,14 @@ test('admin can end exploration immediately and advance into tournament later', 
   assert.equal(tournament.competition.phase,'tournament')
 })
 
+test('admin can reopen exploration from preparation', () => {
+  const game=createEvent()
+  game.act(player('admin'),'competition',{command:'preparation',minutes:30},'prep-before-reopen-01')
+  const reopened=game.act(player('admin'),'competition',{command:'start',minutes:45},'reopen-from-preparation-01')
+  assert.equal(reopened.competition.status,'running')
+  assert.equal(reopened.competition.phase,'exploration')
+})
+
 test('five nearby gifts complete an accepted mission exactly once', () => {
   let now=0, serial=0
   const game=createEvent({now:()=>now})
