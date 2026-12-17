@@ -653,7 +653,18 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
       }
       case 'competition': {
         const at=now()
-        if(data.command==='start'){
+        if(data.command==='end-matches-start-exploration'){
+          const minutes=Number(data.minutes)
+          if(phase!=='results'||status!=='ended') fail('This recovery action is only available after the event has ended.')
+          if(!Number.isInteger(minutes)||minutes<1||minutes>1440) fail('Set a duration between 1 and 1440 minutes.')
+          if(matches.some(match=>match.status==='complete')) fail('Completed matches cannot be cleared by this action.')
+          const pending=matches.filter(match=>match.status==='scheduled'||match.status==='awaiting-registration').length
+          if(!pending) fail('There are no scheduled matches to end.')
+          matches.splice(0,matches.length)
+          for(const group of groups) group.registration=null
+          competition={status:'running',phase:'exploration',endsAt:at+minutes*60000,remaining:null}
+          audit.unshift({at,group:'Admin',message:`Ended ${pending} scheduled match(es) and reopened exploration.`})
+        } else if(data.command==='start'){
           const minutes=Number(data.minutes)
           if(!Number.isInteger(minutes)||minutes<1||minutes>1440) fail('Set a duration between 1 and 1440 minutes.')
           const beforeMatches=phase==='tournament'&&matches.length===0

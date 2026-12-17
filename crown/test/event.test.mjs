@@ -108,6 +108,18 @@ test('admin can reopen after preparation rolls into tournament before matches ar
   assert.equal(reopened.competition.phase,'exploration')
 })
 
+test('admin can end scheduled matches and start exploration in one action after results', () => {
+  const snapshot=createEvent().snapshot()
+  snapshot.competition={status:'ended',phase:'results',endsAt:Date.now(),remaining:0}
+  snapshot.matches=[{id:'pending-match',groups:[1,2],status:'awaiting-registration',round:1}]
+  const game=createEvent({snapshot})
+  const reopened=game.act(player('admin'),'competition',{command:'end-matches-start-exploration',minutes:35},'recover-event-start-01')
+  assert.equal(reopened.matches.length,0)
+  assert.equal(reopened.competition.status,'running')
+  assert.equal(reopened.competition.phase,'exploration')
+  assert.ok(reopened.competition.endsAt>Date.now())
+})
+
 test('five nearby gifts complete an accepted mission exactly once', () => {
   let now=0, serial=0
   const game=createEvent({now:()=>now})
