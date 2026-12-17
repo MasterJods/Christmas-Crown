@@ -82,6 +82,17 @@ test('server-side roles and quote checks reject unauthorized or stale transactio
   assert.equal(game.view().market.find(p => p.id === 'pokeball').stock, 150)
 })
 
+test('admin can end exploration immediately and advance into tournament later', () => {
+  const game=createEvent()
+  const ended=game.act(player('admin'),'competition',{command:'end-exploration'},'end-exploration-test-01')
+  assert.equal(ended.competition.status,'paused')
+  assert.equal(ended.competition.phase,'preparation')
+  assert.throws(()=>game.act(player('exploration'),'world-start',{},'world-start-after-end-01'),/competition is paused/)
+  const tournament=game.act(player('admin'),'competition',{command:'tournament'},'tournament-after-end-01')
+  assert.equal(tournament.competition.status,'running')
+  assert.equal(tournament.competition.phase,'tournament')
+})
+
 test('five nearby gifts complete an accepted mission exactly once', () => {
   let now=0, serial=0
   const game=createEvent({now:()=>now})

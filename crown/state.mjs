@@ -383,7 +383,7 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
     if (actor.station!=='admin' && phase==='registration' && !['world-start','recommend'].includes(action)) fail('The organizer has not opened exploration.')
     if (prepActions.includes(action) && !preparationPhases.includes(phase)) fail('Preparation has closed for this phase.')
     if (['pair','record-match','schedule-tournament','register','withdraw'].includes(action) && phase!=='tournament') fail('The official tournament is closed.')
-    if(actor.station!=='admin'&&status!=='running'&&action!=='world-start') fail('The competition is '+status+'.')
+    if(actor.station!=='admin'&&status!=='running'&&!(phase==='registration'&&action==='world-start')) fail('The competition is '+status+'.')
     let changed = true
     switch (action) {
       case 'world-start': {
@@ -666,6 +666,8 @@ export function createEvent({ initialPhase = 'exploration', roll = () => randomI
           competition={status:'running',phase:'tournament',endsAt:null,remaining:null}
         } else if(data.command==='pause'&&competition.status==='running'){
           competition={status:'paused',phase,endsAt:null,remaining:competition.endsAt?Math.max(0,competition.endsAt-at):null,pausedAt:at}
+        } else if(data.command==='end-exploration'&&competition.status==='running'&&phase==='exploration'){
+          competition={status:'paused',phase:'preparation',endsAt:null,remaining:0,pausedAt:at}
         } else if(data.command==='resume'&&competition.status==='paused'){
           const elapsed=at-competition.pausedAt
           for(const report of sightings.filter(item=>item.status==='active')){
